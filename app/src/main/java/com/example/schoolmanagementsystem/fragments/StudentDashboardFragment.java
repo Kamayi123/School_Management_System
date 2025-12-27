@@ -1,11 +1,11 @@
 package com.example.schoolmanagementsystem.fragments;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +31,8 @@ import java.util.List;
  */
 public class StudentDashboardFragment extends Fragment {
 
+    private static final String TAG = "StudentDashboard";
+
     private TextView tvWelcome, tvClass, tvAttendancePercent;
     private CardView cardTimetable, cardAssignments, cardGrades, cardAttendance;
     private RecyclerView rvUpcomingAssignments, rvAnnouncements;
@@ -45,7 +47,12 @@ public class StudentDashboardFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_student_dashboard, container, false);
 
-        firebaseHelper = FirebaseHelper.getInstance();
+        try {
+            firebaseHelper = FirebaseHelper.getInstance();
+        } catch (Exception e) {
+            Log.e(TAG, "Firebase not available: " + e.getMessage());
+        }
+
         preferenceManager = PreferenceManager.getInstance(requireContext());
         currentUser = preferenceManager.getUser();
 
@@ -69,26 +76,47 @@ public class StudentDashboardFragment extends Fragment {
         rvUpcomingAssignments = view.findViewById(R.id.rv_upcoming_assignments);
         rvAnnouncements = view.findViewById(R.id.rv_announcements);
 
-        rvUpcomingAssignments.setLayoutManager(new LinearLayoutManager(getContext()));
-        rvAnnouncements.setLayoutManager(new LinearLayoutManager(getContext()));
+        if (rvUpcomingAssignments != null) {
+            rvUpcomingAssignments.setLayoutManager(new LinearLayoutManager(getContext()));
+        }
+        if (rvAnnouncements != null) {
+            rvAnnouncements.setLayoutManager(new LinearLayoutManager(getContext()));
+        }
     }
 
     private void setupClickListeners() {
-        cardTimetable.setOnClickListener(v -> navigateToFragment(new TimetableFragment(), "Timetable"));
-        cardAssignments.setOnClickListener(v -> navigateToFragment(new AssignmentsFragment(), "Assignments"));
-        cardGrades.setOnClickListener(v -> navigateToFragment(new GradesFragment(), "Grades"));
-        cardAttendance.setOnClickListener(v -> navigateToFragment(new AttendanceFragment(), "Attendance"));
+        if (cardTimetable != null) {
+            cardTimetable.setOnClickListener(v -> navigateToFragment(new TimetableFragment(), "Timetable"));
+        }
+        if (cardAssignments != null) {
+            cardAssignments.setOnClickListener(v -> navigateToFragment(new AssignmentsFragment(), "Assignments"));
+        }
+        if (cardGrades != null) {
+            cardGrades.setOnClickListener(v -> navigateToFragment(new GradesFragment(), "Grades"));
+        }
+        if (cardAttendance != null) {
+            cardAttendance.setOnClickListener(v -> navigateToFragment(new AttendanceFragment(), "Attendance"));
+        }
     }
 
     private void loadDashboardData() {
         if (currentUser != null) {
-            tvWelcome.setText("Welcome, " + currentUser.getFullName());
+            if (tvWelcome != null) {
+                tvWelcome.setText("Welcome, " + currentUser.getFullName());
+            }
 
-            if (currentUser.getClassId() != null) {
+            if (currentUser.getClassId() != null && tvClass != null) {
                 tvClass.setText("Class: " + currentUser.getClassId());
                 loadUpcomingAssignments();
-            } else {
+            } else if (tvClass != null) {
                 tvClass.setText("Class: Not assigned");
+            }
+        } else {
+            if (tvWelcome != null) {
+                tvWelcome.setText("Welcome!");
+            }
+            if (tvClass != null) {
+                tvClass.setText("Demo Mode");
             }
         }
 
@@ -96,44 +124,58 @@ public class StudentDashboardFragment extends Fragment {
     }
 
     private void loadUpcomingAssignments() {
-        firebaseHelper.getAssignmentsByClass(currentUser.getClassId(),
-                new FirebaseHelper.OnCompleteListener<List<Assignment>>() {
-            @Override
-            public void onSuccess(List<Assignment> assignments) {
-                if (getContext() != null && assignments != null) {
-                    // Show only first 3 assignments
-                    List<Assignment> limited = assignments.size() > 3 ?
-                            assignments.subList(0, 3) : assignments;
-                    AssignmentAdapter adapter = new AssignmentAdapter(getContext(), limited, false);
-                    rvUpcomingAssignments.setAdapter(adapter);
-                }
-            }
+        if (firebaseHelper == null || currentUser == null || currentUser.getClassId() == null) {
+            return;
+        }
 
-            @Override
-            public void onError(String error) {
-                // Handle silently on dashboard
-            }
-        });
+        try {
+            firebaseHelper.getAssignmentsByClass(currentUser.getClassId(),
+                    new FirebaseHelper.OnCompleteListener<List<Assignment>>() {
+                @Override
+                public void onSuccess(List<Assignment> assignments) {
+                    if (getContext() != null && assignments != null && rvUpcomingAssignments != null) {
+                        List<Assignment> limited = assignments.size() > 3 ?
+                                assignments.subList(0, 3) : assignments;
+                        AssignmentAdapter adapter = new AssignmentAdapter(getContext(), limited, false);
+                        rvUpcomingAssignments.setAdapter(adapter);
+                    }
+                }
+
+                @Override
+                public void onError(String error) {
+                    Log.e(TAG, "Error loading assignments: " + error);
+                }
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error: " + e.getMessage());
+        }
     }
 
     private void loadAnnouncements() {
-        firebaseHelper.getAnnouncements(new FirebaseHelper.OnCompleteListener<List<Announcement>>() {
-            @Override
-            public void onSuccess(List<Announcement> announcements) {
-                if (getContext() != null && announcements != null) {
-                    // Show only first 3 announcements
-                    List<Announcement> limited = announcements.size() > 3 ?
-                            announcements.subList(0, 3) : announcements;
-                    AnnouncementAdapter adapter = new AnnouncementAdapter(getContext(), limited);
-                    rvAnnouncements.setAdapter(adapter);
-                }
-            }
+        if (firebaseHelper == null) {
+            return;
+        }
 
-            @Override
-            public void onError(String error) {
-                // Handle silently on dashboard
-            }
-        });
+        try {
+            firebaseHelper.getAnnouncements(new FirebaseHelper.OnCompleteListener<List<Announcement>>() {
+                @Override
+                public void onSuccess(List<Announcement> announcements) {
+                    if (getContext() != null && announcements != null && rvAnnouncements != null) {
+                        List<Announcement> limited = announcements.size() > 3 ?
+                                announcements.subList(0, 3) : announcements;
+                        AnnouncementAdapter adapter = new AnnouncementAdapter(getContext(), limited);
+                        rvAnnouncements.setAdapter(adapter);
+                    }
+                }
+
+                @Override
+                public void onError(String error) {
+                    Log.e(TAG, "Error loading announcements: " + error);
+                }
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Error: " + e.getMessage());
+        }
     }
 
     private void navigateToFragment(Fragment fragment, String title) {

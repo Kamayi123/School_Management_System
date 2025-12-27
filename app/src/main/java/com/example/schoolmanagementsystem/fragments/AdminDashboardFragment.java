@@ -37,7 +37,11 @@ public class AdminDashboardFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_admin_dashboard, container, false);
 
-        firebaseHelper = FirebaseHelper.getInstance();
+        try {
+            firebaseHelper = FirebaseHelper.getInstance();
+        } catch (Exception e) {
+            // Firebase not available
+        }
         preferenceManager = PreferenceManager.getInstance(requireContext());
         currentUser = preferenceManager.getUser();
 
@@ -61,23 +65,23 @@ public class AdminDashboardFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        cardUsers.setOnClickListener(v -> {
+        if (cardUsers != null) cardUsers.setOnClickListener(v -> {
             // Navigate to user management
         });
 
-        cardClasses.setOnClickListener(v -> {
+        if (cardClasses != null) cardClasses.setOnClickListener(v -> {
             // Navigate to class management
         });
 
-        cardAnnouncements.setOnClickListener(v -> navigateToFragment(new AnnouncementsFragment()));
+        if (cardAnnouncements != null) cardAnnouncements.setOnClickListener(v -> navigateToFragment(new AnnouncementsFragment()));
 
-        cardSettings.setOnClickListener(v -> {
+        if (cardSettings != null) cardSettings.setOnClickListener(v -> {
             // Navigate to settings
         });
     }
 
     private void loadDashboardData() {
-        if (currentUser != null) {
+        if (currentUser != null && tvWelcome != null) {
             tvWelcome.setText("Welcome, " + currentUser.getFullName());
         }
 

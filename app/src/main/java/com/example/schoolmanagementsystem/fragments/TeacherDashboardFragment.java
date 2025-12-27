@@ -44,7 +44,11 @@ public class TeacherDashboardFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_teacher_dashboard, container, false);
 
-        firebaseHelper = FirebaseHelper.getInstance();
+        try {
+            firebaseHelper = FirebaseHelper.getInstance();
+        } catch (Exception e) {
+            // Firebase not available
+        }
         preferenceManager = PreferenceManager.getInstance(requireContext());
         currentUser = preferenceManager.getUser();
 
@@ -66,18 +70,20 @@ public class TeacherDashboardFragment extends Fragment {
         cardMaterials = view.findViewById(R.id.card_materials);
 
         rvTodaySchedule = view.findViewById(R.id.rv_today_schedule);
-        rvTodaySchedule.setLayoutManager(new LinearLayoutManager(getContext()));
+        if (rvTodaySchedule != null) {
+            rvTodaySchedule.setLayoutManager(new LinearLayoutManager(getContext()));
+        }
     }
 
     private void setupClickListeners() {
-        cardAttendance.setOnClickListener(v -> navigateToFragment(new AttendanceFragment()));
-        cardAssignments.setOnClickListener(v -> navigateToFragment(new AssignmentsFragment()));
-        cardGrades.setOnClickListener(v -> navigateToFragment(new GradesFragment()));
-        cardMaterials.setOnClickListener(v -> navigateToFragment(new MaterialsFragment()));
+        if (cardAttendance != null) cardAttendance.setOnClickListener(v -> navigateToFragment(new AttendanceFragment()));
+        if (cardAssignments != null) cardAssignments.setOnClickListener(v -> navigateToFragment(new AssignmentsFragment()));
+        if (cardGrades != null) cardGrades.setOnClickListener(v -> navigateToFragment(new GradesFragment()));
+        if (cardMaterials != null) cardMaterials.setOnClickListener(v -> navigateToFragment(new MaterialsFragment()));
     }
 
     private void loadDashboardData() {
-        if (currentUser != null) {
+        if (currentUser != null && tvWelcome != null) {
             tvWelcome.setText("Welcome, " + currentUser.getFullName());
         }
 

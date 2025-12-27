@@ -278,7 +278,9 @@ public class DashboardActivity extends AppCompatActivity
     }
 
     private void logout() {
-        mAuth.signOut();
+        if (mAuth != null) {
+            mAuth.signOut();
+        }
         preferenceManager.clearAll();
         navigateToLogin();
     }
